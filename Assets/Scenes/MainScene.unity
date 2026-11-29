@@ -119,83 +119,6 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1001 &200550171
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 3952429068942099014, guid: 525a91d9641cbf240ab51640e3d215db, type: 3}
-      propertyPath: planeRenderer
-      value: 
-      objectReference: {fileID: 793338518}
-    - target: {fileID: 3952429068942099014, guid: 525a91d9641cbf240ab51640e3d215db, type: 3}
-      propertyPath: spawnDistance
-      value: 10
-      objectReference: {fileID: 0}
-    - target: {fileID: 3952429068942099014, guid: 525a91d9641cbf240ab51640e3d215db, type: 3}
-      propertyPath: waves.Array.data[0].enemyGroups.Array.size
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3952429068942099014, guid: 525a91d9641cbf240ab51640e3d215db, type: 3}
-      propertyPath: waves.Array.data[0].enemyGroups.Array.data[0].name
-      value: Yeti
-      objectReference: {fileID: 0}
-    - target: {fileID: 3952429068942099014, guid: 525a91d9641cbf240ab51640e3d215db, type: 3}
-      propertyPath: waves.Array.data[0].enemyGroups.Array.data[0].amount
-      value: 30
-      objectReference: {fileID: 0}
-    - target: {fileID: 5302415605946652310, guid: 525a91d9641cbf240ab51640e3d215db, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -4.92477
-      objectReference: {fileID: 0}
-    - target: {fileID: 5302415605946652310, guid: 525a91d9641cbf240ab51640e3d215db, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5302415605946652310, guid: 525a91d9641cbf240ab51640e3d215db, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -0.9487
-      objectReference: {fileID: 0}
-    - target: {fileID: 5302415605946652310, guid: 525a91d9641cbf240ab51640e3d215db, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 5302415605946652310, guid: 525a91d9641cbf240ab51640e3d215db, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5302415605946652310, guid: 525a91d9641cbf240ab51640e3d215db, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5302415605946652310, guid: 525a91d9641cbf240ab51640e3d215db, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5302415605946652310, guid: 525a91d9641cbf240ab51640e3d215db, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5302415605946652310, guid: 525a91d9641cbf240ab51640e3d215db, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5302415605946652310, guid: 525a91d9641cbf240ab51640e3d215db, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7081036342681533445, guid: 525a91d9641cbf240ab51640e3d215db, type: 3}
-      propertyPath: m_Name
-      value: WaveManager
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 525a91d9641cbf240ab51640e3d215db, type: 3}
 --- !u!1 &330585543
 GameObject:
   m_ObjectHideFlags: 0
@@ -486,11 +409,6 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
---- !u!23 &793338518 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 7733772707369501259, guid: 9d9020bf9c261ca41bef298b7b3e5e86, type: 3}
-  m_PrefabInstance: {fileID: 3499070781962057358}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &832575517
 GameObject:
   m_ObjectHideFlags: 0
@@ -1213,4 +1131,3 @@ SceneRoots:
   - {fileID: 1087698719}
   - {fileID: 1809130821}
   - {fileID: 1634583803}
-  - {fileID: 200550171}

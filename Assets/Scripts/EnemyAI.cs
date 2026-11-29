@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -6,8 +7,10 @@ using UnityEngine.AI;
 
 public class EnemyAI : MonoBehaviour
 {
-    public enum EnemyState { LocatingTarget, Moving, Attacking, Dead }
-    
+    public enum EnemyState { LocatingTarget, Moving, Attacking }
+
+    public const float STOPPING_DISTANCE_MARGIN = 0.2f;
+
     [Header("State")]
     public EnemyState currentState = EnemyState.LocatingTarget;
 
@@ -32,7 +35,7 @@ public class EnemyAI : MonoBehaviour
     private NavMeshAgent agent;
     private Animator animator;
     private GameObject currentTarget;
-    
+
     private bool isAttacking = false;
     private float attackStartTime = 0f;
     private bool damageDealtThisCycle = false;
@@ -41,20 +44,23 @@ public class EnemyAI : MonoBehaviour
     public int health;
     public int attackDamage;
 
-
-
     void Awake()
     {
+        // EAC constraint caught at load time: 0 < TIME_TILL_HIT <= TOTAL_ATTACK_ANIMATION_TIME
+        Debug.Assert(
+            timeTillHit > 0f && timeTillHit <= totalAttackAnimationTime,
+            $"Invalid attack timing on '{name}': expected 0 < timeTillHit ({timeTillHit}) <= totalAttackAnimationTime ({totalAttackAnimationTime}).",
+            this
+        );
+
         agent = GetComponent<NavMeshAgent>();
         animator = GetComponent<Animator>();
-        
-        agent.stoppingDistance = attackRange - 0.2f;
-    } 
+
+        agent.stoppingDistance = attackRange - STOPPING_DISTANCE_MARGIN;
+    }
 
     void Update()
     {
-        if (currentState == EnemyState.Dead) return;
-
         UpdateAnimatorSpeed();
 
         switch (currentState)
@@ -86,21 +92,71 @@ public class EnemyAI : MonoBehaviour
 
     private void FindNextTarget()
     {
-        GameObject[] buildings = GameObject.FindGameObjectsWithTag("Building"); 
+        GameObject[] buildings = GameObject.FindGameObjectsWithTag("Building");
         GameObject core = GameObject.FindWithTag("CoreBeacon");
 
-        GameObject closestTarget = GetClosestTargetWithCore(buildings, core);
+        var buildingTransforms = new List<Transform>(buildings.Length);
+        foreach (GameObject building in buildings)
+        {
+            if (building != null)
+                buildingTransforms.Add(building.transform);
+        }
+
+        Transform closestTarget = SelectClosestTarget(
+            transform.position, buildingTransforms, core != null ? core.transform : null);
 
         if (closestTarget != null)
         {
-            currentTarget = closestTarget;
+            currentTarget = closestTarget.gameObject;
             SetDestinationToTargetEdge();
             currentState = EnemyState.Moving;
         }
     }
 
+    /// <summary>
+    /// Selects the target with the smallest squared distance to the given position.
+    /// On an exactly equal squared distance a building is preferred over the core;
+    /// among equal buildings the first one in the list is chosen.
+    /// Null or destroyed entries are skipped. Has no scene dependency (EditMode-testable).
+    /// Requirement: "Enemy pathfinding and targeting" (ETP-1, ETP-3).
+    /// </summary>
+    /// <param name="position">Position of the enemy.</param>
+    /// <param name="buildings">Candidate buildings, may contain null entries.</param>
+    /// <param name="core">The Core Beacon, may be null.</param>
+    /// <returns>The selected target, or null if there is no candidate.</returns>
+    public static Transform SelectClosestTarget(Vector3 position, IReadOnlyList<Transform> buildings, Transform core)
+    {
+        Transform bestTarget = null;
+        float closestDistanceSqr = Mathf.Infinity;
+
+        if (buildings != null)
+        {
+            foreach (Transform building in buildings)
+            {
+                if (building == null) continue;
+                float dSqr = (building.position - position).sqrMagnitude;
+                if (dSqr < closestDistanceSqr)
+                {
+                    closestDistanceSqr = dSqr;
+                    bestTarget = building;
+                }
+            }
+        }
+
+        if (core != null)
+        {
+            float dSqrToCore = (core.position - position).sqrMagnitude;
+            if (dSqrToCore < closestDistanceSqr)
+            {
+                bestTarget = core;
+            }
+        }
+
+        return bestTarget;
+    }
+
     //<>
-    private void SetDestinationToTargetEdge()               
+    private void SetDestinationToTargetEdge()
     {
         if (currentTarget == null) return;
 
@@ -154,7 +210,7 @@ public class EnemyAI : MonoBehaviour
         {
             FaceTarget(currentTarget.transform.position);
         }
-        
+
         // Dealing damage
         if (isAttacking && !damageDealtThisCycle && Time.time - attackStartTime >= timeTillHit)
         {
@@ -165,7 +221,6 @@ public class EnemyAI : MonoBehaviour
 
             damageDealtThisCycle = true;
         }
-
 
         // Waiting for animation to finish
         float totalRequiredWaitTime = Mathf.Max(totalAttackAnimationTime, attackCooldown);
@@ -212,41 +267,12 @@ public class EnemyAI : MonoBehaviour
     //<>
     private void FaceTarget(Vector3 targetPosition)
     {
-        Vector3 direction = (targetPosition - transform.position).normalized; 
+        Vector3 direction = (targetPosition - transform.position).normalized;
         direction.y = 0;
         if (direction != Vector3.zero)
         {
             Quaternion lookRotation = Quaternion.LookRotation(direction);
             transform.rotation = Quaternion.Slerp(transform.rotation, lookRotation, Time.deltaTime * 10f);
         }
-    }
-
-    private GameObject GetClosestTargetWithCore(GameObject[] buildings, GameObject core)
-    {
-        GameObject bestTarget = null;
-        float closestDistanceSqr = Mathf.Infinity;
-        Vector3 currentPosition = transform.position;
-
-        foreach (GameObject tower in buildings)
-        {
-            if (tower == null) continue;
-            float dSqr = (tower.transform.position - currentPosition).sqrMagnitude;
-            if (dSqr < closestDistanceSqr)
-            {
-                closestDistanceSqr = dSqr;
-                bestTarget = tower;
-            }
-        }
-
-        if (core != null)
-        {
-            float dSqrToCore = (core.transform.position - currentPosition).sqrMagnitude;
-            if (dSqrToCore < closestDistanceSqr)
-            {
-                bestTarget = core;
-            }
-        }
-
-        return bestTarget;
     }
 }

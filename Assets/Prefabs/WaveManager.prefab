@@ -45,10 +45,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WaveManager
   waves:
-  - enemyGroups: []
+  - enemyGroups:
+    - name: Yeti
+      amount: 5
     angleMode: 0
     targetDirectionAngle: 0
-    energyCrystals: 0
   - enemyGroups:
     - name: Yeti
       amount: 3
@@ -56,11 +57,9 @@ MonoBehaviour:
       amount: 5
     angleMode: 0
     targetDirectionAngle: 0
-    energyCrystals: 0
   Prefabs:
   - name: Yeti
     enemyPrefab: {fileID: 7372645156818672876, guid: e072bbc0cbbdb684cbc49401e455b21b, type: 3}
   - name: Zombie
     enemyPrefab: {fileID: 4978449078944023156, guid: 2eb4027656bf26f468fa0bd1f8143182, type: 3}
-  spawnDistance: 25
   planeRenderer: {fileID: 0}

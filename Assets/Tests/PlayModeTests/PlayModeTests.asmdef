@@ -5,7 +5,8 @@
         "GameScripts",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
-        "GridRuntime"
+        "GridRuntime",
+        "Unity.AI.Navigation"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

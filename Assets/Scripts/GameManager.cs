@@ -33,9 +33,10 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    // Start is called before the first frame update
+    // Spawns the first wave of enemies at the start of the game
     private void Start() {
-        WaveManager.Instance.StartWave(1);
-        WaveManager.Instance.StartWave(0);
+        WaveManager.Instance.SpawnEnemyWave(0);
     }
 
 
