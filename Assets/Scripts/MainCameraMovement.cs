@@ -102,6 +102,66 @@ public class MainCameraMovement : MonoBehaviour
 
 
     // =========================================================
+    // Get and Set methods
+    // =========================================================
+
+
+    public Vector3 GetTargetPosition()
+    {
+        return targetPosition;
+    }
+
+    public void SetTargetPosition(Vector3 position)
+    {
+        targetPosition = position;
+    }
+
+
+    public float GetCurrentYaw()
+    {
+        return currentYaw;
+    }
+
+    public void SetCurrentYaw(float yaw)
+    {
+        currentYaw = yaw;
+    }
+
+
+    public float GetTargetYaw()
+    {
+        return targetYaw;
+    }
+
+    public void SetTargetYaw(float yaw)
+    {
+        targetYaw = yaw;
+    }
+
+
+    public float GetCurrentZoom()
+    {
+        return currentZoom;
+    }
+
+    public void SetCurrentZoom(float zoom)
+    {
+        currentZoom = Mathf.Clamp(zoom, minZoom, maxZoom);
+    }
+
+
+    public float GetTargetZoom()
+    {
+        return targetZoom;
+    }
+
+    public void SetTargetZoom(float zoom)
+    {
+        targetZoom = Mathf.Clamp(zoom, minZoom, maxZoom);
+    }
+    
+
+    // =========================================================
     // INITIALIZATION
     // =========================================================
 
@@ -116,6 +176,11 @@ public class MainCameraMovement : MonoBehaviour
         // Use an orthographic camera.
         cam.orthographic = true;
 
+        // Correct min and max zoom if necessary
+        float a = Mathf.Max(0.1f, minZoom);
+        float b = Mathf.Max(0.1f, maxZoom);
+        minZoom = Mathf.Min(a, b);
+        maxZoom = Mathf.Max(a, b);
 
         // Set the initial zoom.
         currentZoom = Mathf.Clamp(
@@ -402,6 +467,10 @@ public class MainCameraMovement : MonoBehaviour
         float aspect =
             (float)Screen.width / Screen.height;
 
+        if (Screen.height <= 0)
+        {
+            aspect = 16f / 9f;
+        }
 
         // Calculate half of the visible vertical size.
         float halfHeight = currentZoom;

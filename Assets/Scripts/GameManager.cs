@@ -1,25 +1,28 @@
 using UnityEngine;
+using System;
 
-public enum gameState {Running, Paused, Ended}
-public enum gamePhase {DefensivePhase, BuildingPhase}
-
+public enum gameState { Running, Paused, Lost }
+public enum gamePhase { DefensivePhase, BuildingPhase }
 
 public class GameManager : MonoBehaviour
 {
-    public static GameManager Instance;
-    private gameState state;
-    private gamePhase phase;
+    public static GameManager Instance { get; private set; }
+
+    private gameState state = gameState.Running;
+    private gamePhase phase = gamePhase.BuildingPhase;
     private int waveCount;
+    private int[] energyGeneratorCountByLvl = new int[3];
+    private int[] energyGeneratorYieldByLvl = new int[3];
 
-
-    [Header("Stats:")]  
-    [SerializeField] public int energyCrystals;
-    [SerializeField] public int beaconHealth;
+    [Header("Stats:")]
+    [SerializeField] private int energyCrystals;
+    [SerializeField] private int score;
 
 
     [Header("Additional components:")]
-    [SerializeField] private GameObject UI_EndingScreen;
-    
+    [SerializeField] private EndingScreenUI endingScreenUI;
+
+    public event Action OnDefensivePhaseEnded;
 
     private void Awake()
     {
@@ -30,38 +33,91 @@ public class GameManager : MonoBehaviour
         else
         {
             Destroy(gameObject);
+            return;
         }
     }
 
-    // Start is called before the first frame update
-    // Spawns the first wave of enemies at the start of the game
-    private void Start() {
-        WaveManager.Instance.SpawnEnemyWave(0);
+    private void Start()
+    {
+        if (WaveManager.Instance != null)
+        {
+            WaveManager.Instance.SpawnEnemyWave(1);
+        }
     }
 
+    public void triggerLossState()
+    {
+        if (state == gameState.Lost) return;
+
+        state = gameState.Lost;
+
+        if (endingScreenUI == null) endingScreenUI = FindFirstObjectByType<EndingScreenUI>(FindObjectsInactive.Include);
+
+        if (endingScreenUI != null)
+        {
+            endingScreenUI.ShowEndingScreen();
+        }
+    }
 
     public int GetEnergyCrystals()
     {
         return energyCrystals;
     }
 
-    public int GetBeaconHealth()
+    public int GetScore()
     {
-        return beaconHealth;
-    }
-    
-    public gamePhase getGamePhase() 
-    {
-        return phase;
+        return score;
     }
 
-    public void switchToDefensivePhase() 
+    public gameState getGameState()
     {
-        phase = gamePhase.DefensivePhase;
+        return state;
     }
 
-    public void switchToBuidlingPhase() 
+    public void updateEnergyGeneratorCount(int generatorIndex, int delta)
     {
-        phase = gamePhase.BuildingPhase;
+        if (generatorIndex < 0 || generatorIndex >= energyGeneratorCountByLvl.Length)
+        {
+            return;
+        }
+
+        energyGeneratorCountByLvl[generatorIndex] = Mathf.Max(0, energyGeneratorCountByLvl[generatorIndex] + delta);
     }
-};
+
+    public void updateEnergyCrystals()
+    {
+        energyCrystals += getEnergyCrstalsEarnedByBuildings();
+        energyCrystals += getEnergyCrstalsEarnedByEnemies();
+    }
+
+    public int getEnergyCrstalsEarnedByBuildings() 
+    {
+        int total = 0;
+        for (int i = 0; i < energyGeneratorCountByLvl.Length; i++)
+        {
+            total += energyGeneratorCountByLvl[i] * energyGeneratorYieldByLvl[i];
+        }
+        return total;
+    }
+
+    public int getEnergyCrstalsEarnedByEnemies() 
+    {
+        // to do
+        return 0;
+    }
+
+    public void switchPhases()
+    {
+        if(phase == gamePhase.DefensivePhase)
+        {
+            phase = gamePhase.BuildingPhase;
+            updateEnergyCrystals();
+            OnDefensivePhaseEnded?.Invoke();
+        }
+        else if(phase == gamePhase.BuildingPhase)
+        {
+            phase = gamePhase.DefensivePhase;
+        }
+    }
+
+}
