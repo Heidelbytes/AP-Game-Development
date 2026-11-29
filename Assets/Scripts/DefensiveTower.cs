@@ -6,27 +6,52 @@ public class DefensiveTower : MonoBehaviour
     public int health;
     public int attackDamage;
 
+    private GridPlacementManager placementManager;
+
+    private int gridX;
+    private int gridZ;
+
+
+    public void Initialize(
+        GridPlacementManager placementManager,
+        int x,
+        int z)
+    {
+        this.placementManager = placementManager;
+
+        gridX = x;
+        gridZ = z;
+    }
+
+
     // This is called by the EnemyAI script when it attacks
+
     public void TakeDamage(EnemyAI enemy)
+    {
+        TakeDamage(enemy.attackDamage);
+    }
+    
+    public void TakeDamage(int damage)
     {   
 
-        health -= enemy.attackDamage;
+        health -= damage;
 
-        if(health <= 0) 
+        if(health > 0)
+            return;
+ 
+        // Instantly disable the tower for the NavMesh to update
+        gameObject.SetActive(false); 
+
+        // Trigger the NavMesh to rebake paths now that this obstacle is gone
+        RuntimeNavMesh runtimeNav = FindAnyObjectByType<RuntimeNavMesh>();
+        if (runtimeNav != null)
         {
-            // 1. Instantly hide and disable the tower so NavMesh doesn't see it
-            gameObject.SetActive(false); 
+            runtimeNav.BakeMapAtRuntime();
+        }
 
-            // 2. Trigger the NavMesh to rebake paths now that this obstacle is gone
-            RuntimeNavMesh runtimeNav = FindObjectOfType<RuntimeNavMesh>();
-            if (runtimeNav != null)
-            {
-                runtimeNav.BakeMapAtRuntime();
-            }
 
-            // 3. Completely delete the object from memory
-            Destroy(gameObject);
-            }
+        placementManager.RemoveTower(gridX, gridZ);
+        
     
     }
 

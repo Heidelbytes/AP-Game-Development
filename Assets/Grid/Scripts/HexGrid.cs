@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Unity.VisualScripting;
 using UnityEngine;
 
 // Represents a 2D hexagonal grid using offset coordinates
@@ -149,33 +148,11 @@ public class HexGrid {
         }
     }
 
-    public GridObject GetHexTile(Vector3 worldPosition) {
-        int x, z;
-        WorldToHexTile(worldPosition, out x, out z);
-        return GetHexTile(x, z);
-    }
-
-    public void SetHexTile(int x, int z, GridObject value) {
-        if (IsInsideGrid(x, z)){
-            hexTileArray[x, z] = value;
-            NotifyHexTileUpdated(x, z);
-        } else {
-            throw new ArgumentOutOfRangeException();
-        }
-    }
-
-    public void SetHexTile(Vector3 worldPosition, GridObject value) {
-        int x, z;
-        WorldToHexTile(worldPosition, out x, out z);
-        SetHexTile(x, z, value);
-    }
-
     public void SetHexTileState(int x, int z, TileState state){
         if (!IsInsideGrid(x, z)) 
             throw new ArgumentOutOfRangeException();
         
         hexTileArray[x, z].state = state;
-        NotifyHexTileUpdated(x, z);
     }
 
     public TileState GetHexTileState(int x, int z){
@@ -186,19 +163,4 @@ public class HexGrid {
     }
 
     #endregion
-
-
-
-
-    // Fires when a tile changes (state or object replaced)
-    public void NotifyHexTileUpdated(int x, int z) {
-        OnGridObjectChanged?.Invoke(this, new HexTileUpdatedEventArgs { x = x, z = z });
-    }
-
-    public event EventHandler<HexTileUpdatedEventArgs> OnGridObjectChanged;
-    public class HexTileUpdatedEventArgs : EventArgs {
-        public int x;
-        public int z;
-    }
-
 }

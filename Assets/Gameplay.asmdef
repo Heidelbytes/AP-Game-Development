@@ -1,10 +1,13 @@
+
 {
-    "name": "GameScripts",
+    "name": "Gameplay",
     "rootNamespace": "",
     "references": [
         "Unity.InputSystem",
         "Unity.TextMeshPro",
-        "Unity.AI.Navigation"
+        "Unity.AI.Navigation",
+        "GridRuntime",
+        "GameScripts"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

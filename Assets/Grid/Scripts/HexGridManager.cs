@@ -1,11 +1,19 @@
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.Tilemaps;
 
 
 public class HexGridManager : MonoBehaviour
 {
+    // Data Dictionary
+    public const int GRID_WIDTH = 15;
+    public const int GRID_HEIGHT = 17;
+    public const float CELL_SIZE = 1f;
+    public static readonly Vector3 GRID_ORIGIN = new Vector3(-7f, 0.01f, -6f);
+    public const int BEACON_RADIUS = 1;
+    public const int INITIAL_BUILD_RADIUS = 3;
+    public const int MAX_BUILD_RADIUS = 7;
+
+
     [Header("Prefabs & Parents")]
     [SerializeField] private Transform pfHexagon;
     [SerializeField] private Transform gridParent;
@@ -13,10 +21,6 @@ public class HexGridManager : MonoBehaviour
     [Header("Grid Settings")]
     [SerializeField] private bool generateGridOnStart = true;
     private bool showGrid = true;
-
-    // TileState Rules
-    private const int INITIAL_BUILD_RADIUS = 3;
-    private const int MAX_BUILD_RADIUS = 7;
     private int currentBuildRadius;
 
     [Header("Tile Visual Materials")]
@@ -30,29 +34,11 @@ public class HexGridManager : MonoBehaviour
 
     #region USABLE_FUNCTIONS
 
-    // function to toggle showGrid from the inspector
-    [ContextMenu("Toggle Grid Visibility")]
-    private void ToggleGridVisibility()
-    {
-        showGrid = !showGrid;
-
-        if (Application.isPlaying)
-        {
-            SetGridVisible(showGrid);
-        }
-    }
-
     // function to toggle showGrid and update the Grid (True = Grid / False = no Grid)
     public void SetBuildMode(bool active)
     {
         showGrid = active;
-        SetGridVisible(active);
-    }
-
-    // sets parent object and select prefab to not active
-    public void SetGridVisible(bool visible)
-    {
-        gridParent.gameObject.SetActive(visible);
+        gridParent.gameObject.SetActive(active);
     }
 
     // sets TileState of the GridObject and updates the Visual of the HexagonTile
@@ -65,6 +51,12 @@ public class HexGridManager : MonoBehaviour
     // sets new currentBuildRadius and updates the HexTiles and the Visuals
     public void UpgradeBuildRadius(int amountToAdd = 1)
     {
+        if (amountToAdd <= 0)
+        {
+            Debug.LogWarning("Invalid build radius amount: " + amountToAdd + " must be >0");
+            return;
+        }
+
         currentBuildRadius += amountToAdd;
         Vector2Int center = HexGrid.GetGridCenter();
 
@@ -92,7 +84,7 @@ public class HexGridManager : MonoBehaviour
     public HexGrid Grid => HexGrid;
     public bool HasGrid => HexGrid != null;
     public bool ShowGrid => showGrid;
-    public Transform GridParent => gridParent;
+
 
 
 
@@ -121,23 +113,15 @@ public class HexGridManager : MonoBehaviour
             return;
         }
 
-        // grid initial values
-        int width = 15;
-        int height = 17;
-        float cellSize = 1f;
 
-        HexGrid = new HexGrid(width, 
-            height, 
-            cellSize, 
-            new Vector3(-7f, 0.01f, -6f)
-        );
+        HexGrid = new HexGrid(GRID_WIDTH, GRID_HEIGHT, CELL_SIZE, GRID_ORIGIN);
 
         // get the center of the Grid
         Vector2Int center = HexGrid.GetGridCenter();
 
         // set the hex prefabs
-        for (int x = 0; x < width; x++) {
-            for (int z = 0; z < height; z++) {
+        for (int x = 0; x < GRID_WIDTH; x++) {
+            for (int z = 0; z < GRID_HEIGHT; z++) {
                 Transform visualTransform = Instantiate(
                     pfHexagon, 
                     HexGrid.GetHexTileWorldPosition(x, z), 
@@ -161,7 +145,7 @@ public class HexGridManager : MonoBehaviour
         int distance = HexGrid.GetHexTileDistance(x, z, center.x, center.y);
 
         // central HexTiles occupied by the beacon
-        if (distance <= 1)
+        if (distance <= BEACON_RADIUS)
             return TileState.Occupied;
 
         // outside of buildable map (the forrest)
@@ -182,7 +166,7 @@ public class HexGridManager : MonoBehaviour
 
 
     #region TILE_STATE/VISUALS
-    public void UpdateTileVisual(int x, int z)
+    private void UpdateTileVisual(int x, int z)
     {
         // get GridObject
         GridObject gridObject = HexGrid.GetHexTile(x, z);

@@ -1,4 +1,3 @@
-using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -65,20 +64,8 @@ public class GridInteractionManager : MonoBehaviour
         // Input click
         HandleClick(x, z);
 
-
-        ///////  Debug TestCode   /////// 
-        /*
-        Debug.Log("Hex changed:");
-        Debug.Log("x = " + x);
-        Debug.Log("z = " + z);
-        Debug.Log(gridManager.Grid.GetHexTileState(x, z));
-        */
-
         // move SelectedHex
         HandleHover(x, z);
-
-        
-
     }
 
 
@@ -94,7 +81,7 @@ public class GridInteractionManager : MonoBehaviour
         }
     }
 
-    private void HandleHover(int x, int z)
+    public void HandleHover(int x, int z)
     {
         // Neues Hex holen
         GridObject current = gridManager.Grid.GetHexTile(x, z);
@@ -106,15 +93,8 @@ public class GridInteractionManager : MonoBehaviour
         if (selectedRenderer == null) 
             return;
 
-        bool buildable = current.state == TileState.Free;
-        if (buildable)
-        {
-            selectedRenderer.sharedMaterial = buildableSelected;
-        }
-        else
-        {
-            selectedRenderer.sharedMaterial = notBuildableSelected;
-        }
+        bool buildable = GridPlacementManager.IsBuildableState(current.state);
+        selectedRenderer.sharedMaterial = buildable ? buildableSelected : notBuildableSelected;
 
         // return if still on the same hex
         if (x == lastX && z == lastZ)
@@ -131,7 +111,7 @@ public class GridInteractionManager : MonoBehaviour
 
 
 
-    ////// TestButton for the BuildRadius //////
+    ////// TestButton for the BuildRadius ////// Not Part of the Requirements
     private void OnGUI()
     {
         // Button oben rechts

@@ -5,7 +5,8 @@
         "GameScripts",
         "GridRuntime",
         "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
+        "UnityEditor.TestRunner",
+        "Gameplay"
     ],
     "includePlatforms": [
         "Editor"

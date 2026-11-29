@@ -1,6 +1,4 @@
-using Unity.Collections;
 using UnityEngine;
-using UnityEngine.Tilemaps;
 
 public enum TileState
 {
@@ -17,8 +15,7 @@ public class GridObject
     public Transform visualTransform;
     public TileState state = TileState.Free;
 
-    //TODO
-    //public Tower placedTower;
+    public GameObject placedTower;
 
 
     public GridObject(int x, int z) {

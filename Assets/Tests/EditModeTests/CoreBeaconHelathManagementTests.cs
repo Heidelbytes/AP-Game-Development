@@ -10,7 +10,6 @@ public class CoreBeaconHealthTests
     private GameObject beaconObject;
     private CoreBeacon coreBeacon;
 
-    private GameObject endingScreenObject;
 
     [SetUp]
     public void SetUp()
@@ -19,10 +18,6 @@ public class CoreBeaconHealthTests
         gameManager = gameManagerObject.AddComponent<GameManager>();
         InvokePrivateMethod(gameManager, "Awake");
         SetPrivateField(gameManager, "phase", gamePhase.BuildingPhase);
-
-        endingScreenObject = new GameObject("Test_UI_EndingScreen");
-        endingScreenObject.SetActive(true);
-        SetPrivateField(gameManager, "UI_EndingScreen", endingScreenObject);
 
         beaconObject = new GameObject("Test_CoreBeacon");
         coreBeacon = beaconObject.AddComponent<CoreBeacon>();
@@ -45,11 +40,6 @@ public class CoreBeaconHealthTests
         if (beaconObject != null)
         {
             Object.DestroyImmediate(beaconObject);
-        }
-
-        if (endingScreenObject != null)
-        {
-            Object.DestroyImmediate(endingScreenObject);
         }
 
         if (gameManagerObject != null)
