@@ -16,7 +16,7 @@ GameObject:
   - component: {fileID: 5659022343095100281}
   m_Layer: 0
   m_Name: DefensiveTower
-  m_TagString: Building
+  m_TagString: DefenseTower
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -144,3 +144,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: de68799c11317954dbc08e9cf9ca3222, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DefensiveTower
+  health: 0
+  attackDamage: 0

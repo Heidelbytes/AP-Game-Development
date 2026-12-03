@@ -21,8 +21,8 @@ public class CoreBeaconHealthTests
 
         beaconObject = new GameObject("Test_CoreBeacon");
         coreBeacon = beaconObject.AddComponent<CoreBeacon>();
-        SetPrivateField(coreBeacon, "maxHealthPoints", 1000);
-        SetPrivateField(coreBeacon, "upgradeLevel", 0);
+        SetPrivateField(coreBeacon, "totalHealth", new int[] { 1000, 1000, 1000 });
+        SetPrivateField(coreBeacon, "level", 0);
         SetPrivateField(coreBeacon, "healthRegenPerRound", new int[] { 100, 150, 200 });
 
         InvokePrivateMethod(coreBeacon, "Awake");
@@ -58,34 +58,34 @@ public class CoreBeaconHealthTests
     [Category("CBH1")]
     public void InitialHealthEqualsMaxHealthPoints()
     {
-        Assert.AreEqual(1000, coreBeacon.getBeaconHealth());
-        Assert.GreaterOrEqual(coreBeacon.getBeaconHealth(), 0);
-        Assert.LessOrEqual(coreBeacon.getBeaconHealth(), 1000);
+        Assert.AreEqual(1000, coreBeacon.CurrentHealth);
+        Assert.GreaterOrEqual(coreBeacon.CurrentHealth, 0);
+        Assert.LessOrEqual(coreBeacon.CurrentHealth, 1000);
     }
 
     [Test]
     [Category("CBH1")]
     public void RegenerationIsCappedAtMaxHealthPoints()
     {
-        SetPrivateField(coreBeacon, "beaconHealth", 950);
+        SetPrivateField(coreBeacon, "currentHealth", 950);
         SetPrivateField(gameManager, "phase", gamePhase.BuildingPhase);
 
         gameManager.switchPhases(); 
         gameManager.switchPhases(); 
 
-        Assert.AreEqual(1000, coreBeacon.getBeaconHealth());
+        Assert.AreEqual(1000, coreBeacon.CurrentHealth);
     }
 
     [Test]
     [Category("CBH1")]
     public void DamageClampsHealthAtZero()
     {
-        SetPrivateField(coreBeacon, "beaconHealth", 50);
+        SetPrivateField(coreBeacon, "currentHealth", 50);
         EnemyAI enemy = CreateEnemy(120);
 
         coreBeacon.TakeDamage(enemy);
 
-        Assert.AreEqual(0, coreBeacon.getBeaconHealth());
+        Assert.AreEqual(0, coreBeacon.CurrentHealth);
         Object.DestroyImmediate(enemy.gameObject);
     }
 
@@ -101,7 +101,7 @@ public class CoreBeaconHealthTests
 
         coreBeacon.TakeDamage(enemy);
 
-        Assert.AreEqual(925, coreBeacon.getBeaconHealth());
+        Assert.AreEqual(925, coreBeacon.CurrentHealth);
         Object.DestroyImmediate(enemy.gameObject);
     }
 
@@ -113,14 +113,14 @@ public class CoreBeaconHealthTests
     [Category("CBH3")]
     public void RegeneratesAtEndOfDefensivePhaseWhenDamaged()
     {
-        SetPrivateField(coreBeacon, "beaconHealth", 600);
-        SetPrivateField(coreBeacon, "upgradeLevel", 0);
+        SetPrivateField(coreBeacon, "currentHealth", 600);
+        SetPrivateField(coreBeacon, "level", 0);
         SetPrivateField(gameManager, "phase", gamePhase.BuildingPhase);
 
         gameManager.switchPhases(); 
         gameManager.switchPhases(); 
 
-        Assert.AreEqual(700, coreBeacon.getBeaconHealth());
+        Assert.AreEqual(700, coreBeacon.CurrentHealth);
     }
 
     [Test]
@@ -129,36 +129,36 @@ public class CoreBeaconHealthTests
     {
         SetPrivateField(gameManager, "phase", gamePhase.BuildingPhase);
 
-        SetPrivateField(coreBeacon, "beaconHealth", 500);
-        SetPrivateField(coreBeacon, "upgradeLevel", 0);
+        SetPrivateField(coreBeacon, "currentHealth", 500);
+        SetPrivateField(coreBeacon, "level", 0);
         gameManager.switchPhases(); 
         gameManager.switchPhases(); 
-        Assert.AreEqual(600, coreBeacon.getBeaconHealth());
+        Assert.AreEqual(600, coreBeacon.CurrentHealth);
 
-        SetPrivateField(coreBeacon, "beaconHealth", 500);
-        SetPrivateField(coreBeacon, "upgradeLevel", 1);
+        SetPrivateField(coreBeacon, "currentHealth", 500);
+        SetPrivateField(coreBeacon, "level", 1);
         gameManager.switchPhases(); 
         gameManager.switchPhases(); 
-        Assert.AreEqual(650, coreBeacon.getBeaconHealth());
+        Assert.AreEqual(650, coreBeacon.CurrentHealth);
 
-        SetPrivateField(coreBeacon, "beaconHealth", 500);
-        SetPrivateField(coreBeacon, "upgradeLevel", 2);
+        SetPrivateField(coreBeacon, "currentHealth", 500);
+        SetPrivateField(coreBeacon, "level", 2);
         gameManager.switchPhases(); 
         gameManager.switchPhases(); 
-        Assert.AreEqual(700, coreBeacon.getBeaconHealth());
+        Assert.AreEqual(700, coreBeacon.CurrentHealth);
     }
 
     [Test]
     [Category("CBH3")]
     public void DoesNotRegenerateWhenHealthIsZero()
     {
-        SetPrivateField(coreBeacon, "beaconHealth", 0);
+        SetPrivateField(coreBeacon, "currentHealth", 0);
         SetPrivateField(coreBeacon, "isDestroyed", true);
         SetPrivateField(gameManager, "phase", gamePhase.DefensivePhase);
 
         gameManager.switchPhases(); 
 
-        Assert.AreEqual(0, coreBeacon.getBeaconHealth());
+        Assert.AreEqual(0, coreBeacon.CurrentHealth);
     }
 
     // =========================================================
@@ -169,12 +169,12 @@ public class CoreBeaconHealthTests
     [Category("CBH4")]
     public void DamageDestroysBeaconAndSetsGameStateLost()
     {
-        SetPrivateField(coreBeacon, "beaconHealth", 100);
+        SetPrivateField(coreBeacon, "currentHealth", 100);
         EnemyAI enemy = CreateEnemy(150);
 
         coreBeacon.TakeDamage(enemy);
 
-        Assert.AreEqual(0, coreBeacon.getBeaconHealth());
+        Assert.AreEqual(0, coreBeacon.CurrentHealth);
         Assert.AreEqual(gameState.Lost, gameManager.getGameState());
         Assert.IsFalse(beaconObject.activeSelf);
 
@@ -185,12 +185,12 @@ public class CoreBeaconHealthTests
     [Category("CBH4")]
     public void RemainingHealthAboveZeroKeepsBeaconActiveAndRunning()
     {
-        SetPrivateField(coreBeacon, "beaconHealth", 101);
+        SetPrivateField(coreBeacon, "currentHealth", 101);
         EnemyAI enemy = CreateEnemy(100);
 
         coreBeacon.TakeDamage(enemy);
 
-        Assert.AreEqual(1, coreBeacon.getBeaconHealth());
+        Assert.AreEqual(1, coreBeacon.CurrentHealth);
         Assert.AreEqual(gameState.Running, gameManager.getGameState());
         Assert.IsTrue(beaconObject.activeSelf);
 
@@ -205,7 +205,7 @@ public class CoreBeaconHealthTests
     {
         GameObject enemyGo = new GameObject("Test_Enemy");
         EnemyAI enemy = enemyGo.AddComponent<EnemyAI>();
-        enemy.attackDamage = damage;
+        enemy.SetAttackDamage(damage);
         return enemy;
     }
 

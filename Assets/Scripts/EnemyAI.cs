@@ -7,46 +7,46 @@ using UnityEngine.AI;
 
 public class EnemyAI : MonoBehaviour
 {
-    public enum EnemyState { LocatingTarget, Moving, Attacking }
+    
+    [Header("Health Stat")]
+    [SerializeField] private int currentHealth = 100;
 
-    public const float STOPPING_DISTANCE_MARGIN = 0.2f;
-
-    [Header("State")]
-    public EnemyState currentState = EnemyState.LocatingTarget;
-
+    //----
     [Header("Attack Settings")]
+    [SerializeField] private int attackDamage = 50;
     [Tooltip("How close the enemy needs to be to hit the building.")]
-    public float attackRange = 2f;
+    [SerializeField] private float attackRange = 2f;
     [Tooltip("Time between consecutive attacks (not after one has finished) in seconds.")]
-    public float attackCooldown = 1.5f;
+    [SerializeField] private float attackCooldown = 1.5f;
 
-    [Header("Animation Timing (No Events Needed)")]
+    //----
+    [Header("Animation Timings (No Events Needed)")]
     [Tooltip("The total duration of the attack animation clip in seconds. The enemy will stand still for this long.")]
-    public float totalAttackAnimationTime = 1.2f;
+    [SerializeField] private float totalAttackAnimationTime = 1.2f;
     [Tooltip("How many seconds into the animation until the hit actually connects and deals damage.")]
-    public float timeTillHit = 0.5f;
+    [SerializeField] private float timeTillHit = 0.5f;
 
     [Header("Animation Parameters")]
     [Tooltip("The name of the float parameter in your Animator controlling movement speed.")]
-    public string speedParamName = "Speed";
+    [SerializeField] private string speedParamName = "Speed";
     [Tooltip("The name of the trigger parameter in your Animator for attacking.")]
-    public string attackTriggerName = "Attack";
+    [SerializeField] private string attackTriggerName = "Attack";
 
+    //----
     private NavMeshAgent agent;
     private Animator animator;
     private GameObject currentTarget;
 
+    public enum EnemyState { LocatingTarget, Moving, Attacking }
+    private EnemyState currentState = EnemyState.LocatingTarget;
+    private const float STOPPING_DISTANCE_MARGIN = 0.2f;
     private bool isAttacking = false;
     private float attackStartTime = 0f;
     private bool damageDealtThisCycle = false;
 
-    [Header("Stats")]
-    public int health;
-    public int attackDamage;
-
     void Awake()
     {
-        // EAC constraint caught at load time: 0 < TIME_TILL_HIT <= TOTAL_ATTACK_ANIMATION_TIME
+        // 0 < TIME_TILL_HIT <= TOTAL_ATTACK_ANIMATION_TIME
         Debug.Assert(
             timeTillHit > 0f && timeTillHit <= totalAttackAnimationTime,
             $"Invalid attack timing on '{name}': expected 0 < timeTillHit ({timeTillHit}) <= totalAttackAnimationTime ({totalAttackAnimationTime}).",
@@ -79,7 +79,6 @@ public class EnemyAI : MonoBehaviour
         }
     }
 
-    // check if enemy is on GroundPlane
     private void LateUpdate()
     {
         if (transform.position.y != 0f)
@@ -92,10 +91,16 @@ public class EnemyAI : MonoBehaviour
 
     private void FindNextTarget()
     {
-        GameObject[] buildings = GameObject.FindGameObjectsWithTag("Building");
+        var defensiveTowers = GameObject.FindGameObjectsWithTag("DefensiveTower");
+        var generators = GameObject.FindGameObjectsWithTag("Generator");
+        
+        var buildings = new List<GameObject>(defensiveTowers.Length + generators.Length);
+        buildings.AddRange(defensiveTowers);
+        buildings.AddRange(generators);
+
         GameObject core = GameObject.FindWithTag("CoreBeacon");
 
-        var buildingTransforms = new List<Transform>(buildings.Length);
+        var buildingTransforms = new List<Transform>(buildings.Count);
         foreach (GameObject building in buildings)
         {
             if (building != null)
@@ -113,17 +118,6 @@ public class EnemyAI : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Selects the target with the smallest squared distance to the given position.
-    /// On an exactly equal squared distance a building is preferred over the core;
-    /// among equal buildings the first one in the list is chosen.
-    /// Null or destroyed entries are skipped. Has no scene dependency (EditMode-testable).
-    /// Requirement: "Enemy pathfinding and targeting" (ETP-1, ETP-3).
-    /// </summary>
-    /// <param name="position">Position of the enemy.</param>
-    /// <param name="buildings">Candidate buildings, may contain null entries.</param>
-    /// <param name="core">The Core Beacon, may be null.</param>
-    /// <returns>The selected target, or null if there is no candidate.</returns>
     public static Transform SelectClosestTarget(Vector3 position, IReadOnlyList<Transform> buildings, Transform core)
     {
         Transform bestTarget = null;
@@ -155,7 +149,6 @@ public class EnemyAI : MonoBehaviour
         return bestTarget;
     }
 
-    //<>
     private void SetDestinationToTargetEdge()
     {
         if (currentTarget == null) return;
@@ -216,7 +209,7 @@ public class EnemyAI : MonoBehaviour
         {
             if (currentTarget != null)
             {
-                InteractWithBuilding(currentTarget);
+                DamageBuilding(currentTarget);
             }
 
             damageDealtThisCycle = true;
@@ -237,24 +230,45 @@ public class EnemyAI : MonoBehaviour
         }
     }
 
-    private void ResetAttackState()
-    {
-        isAttacking = false;
-        damageDealtThisCycle = false;
-        agent.isStopped = false;
-    }
-
-    //* add input variables for Damage amount and adjust tower and core scripts accordingly
-    private void InteractWithBuilding(GameObject target)
+    private void DamageBuilding(GameObject target)
     {
         if (target.TryGetComponent<DefensiveTower>(out DefensiveTower tower))
         {
             tower.TakeDamage(this);
         }
+        else if (target.TryGetComponent<Generator>(out Generator generator))
+        {
+            generator.TakeDamage(this);
+        }
         else if (target.TryGetComponent<CoreBeacon>(out CoreBeacon core))
         {
             core.TakeDamage(this);
         }
+    }
+
+    public void TakeDamage(DefensiveTower tower)
+    {
+        TakeDamage(tower.AttackDamage);
+    }
+    
+    public void TakeDamage(int damage)
+    {   
+
+        currentHealth -= damage;
+
+        if(currentHealth > 0)
+            return;
+ 
+        
+        // remove Enemy from scene when health reaches 0
+        Destroy(gameObject);
+    }
+    
+    private void ResetAttackState()
+    {
+        isAttacking = false;
+        damageDealtThisCycle = false;
+        agent.isStopped = false;
     }
 
     // Lets Animator decide which animation should be played (e.g. Speed >= 0.1 --> Walking)
@@ -264,7 +278,6 @@ public class EnemyAI : MonoBehaviour
         animator.SetFloat(speedParamName, currentSpeed);
     }
 
-    //<>
     private void FaceTarget(Vector3 targetPosition)
     {
         Vector3 direction = (targetPosition - transform.position).normalized;
@@ -275,4 +288,53 @@ public class EnemyAI : MonoBehaviour
             transform.rotation = Quaternion.Slerp(transform.rotation, lookRotation, Time.deltaTime * 10f);
         }
     }
+
+    // getter
+    public int AttackDamage => attackDamage;
+    public EnemyState CurrentState => currentState;
+
+    public int CurrentHealth => currentHealth;
+
+    // setter (for testing purposes)
+    public void SetAttackDamage(int damage)
+    {
+        attackDamage = damage;
+    }
+
+    public void SetCurrentState(EnemyState state)
+    {
+        currentState = state;
+    }
+
+    public void SetTimeTillHit(float time)
+    {
+        timeTillHit = time;
+    }
+
+    public void SetTotalAttackAnimationTime(float time)
+    {
+        totalAttackAnimationTime = time;
+    }
+
+    public void SetAttackRange(float range)
+    {
+        Debug.Assert(range > STOPPING_DISTANCE_MARGIN,
+            $"attackRange ({range}) must be greater than {STOPPING_DISTANCE_MARGIN}.", this);
+
+        attackRange = range;
+
+        if (agent != null)
+            agent.stoppingDistance = attackRange - STOPPING_DISTANCE_MARGIN;
+    }
+    
+    public void SetAttackCooldown(float cooldown)
+    {
+        attackCooldown = cooldown;
+    }
+
+    public void SetCurrentHealth(int health)
+    {
+        currentHealth = health;
+    }
+
 }

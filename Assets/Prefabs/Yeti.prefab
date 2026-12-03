@@ -208,3 +208,5 @@ MonoBehaviour:
   timeTillHit: 1.2
   speedParamName: ForwardSpeed
   attackTriggerName: TriggerHit
+  health: 0
+  attackDamage: 10000

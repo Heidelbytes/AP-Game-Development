@@ -18,7 +18,7 @@ public class UI_Stats : MonoBehaviour
     {
         stats.text =
         "Energy Crystals: " + GameManager.Instance.GetEnergyCrystals() 
-        + "\nBeacon Health: " + coreBeacon.getBeaconHealth();
+        + "\nBeacon Health: " + coreBeacon.CurrentHealth;
     }
 }
 

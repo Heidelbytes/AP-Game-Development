@@ -15,8 +15,8 @@ using Object = UnityEngine.Object;
 ///
 /// Test world: ground cube 100 x 2 x 100 with its top surface at y = 0 (EnemyAI.LateUpdate forces y = 0),
 /// a runtime NavMesh built from all physics colliders AFTER the buildings were placed, so buildings
-/// are obstacles like in the game. Buildings are 2 x 2 x 2 cubes (tag "Building") with a DefensiveTower.
-/// Damage is checked via DefensiveTower.health; the tests never call TakeDamage themselves.
+/// are obstacles like in the game. Buildings are 2 x 2 x 2 cubes (tag "DefensiveTower") with a DefensiveTower.
+/// (-) Damage is checked via DefensiveTower.CurrentHealth; the tests never call TakeDamage themselves.
 /// Expected values are literals on purpose (do not read them from the code under test).
 ///
 /// Not covered by a test (see requirement notes):
@@ -84,7 +84,7 @@ public class EnemyAIPlayModeTests
 
         yield return null;
 
-        Assert.AreEqual(EnemyAI.EnemyState.Moving, enemy.currentState);
+        Assert.AreEqual(EnemyAI.EnemyState.Moving, enemy.CurrentState);
 
         // Closest point on the cube bounds from origin is (19, 0, 0), snapped onto the NavMesh.
         var boundsEdgePoint = new Vector3(19f, 0f, 0f);
@@ -109,7 +109,7 @@ public class EnemyAIPlayModeTests
         for (int i = 0; i < 10; i++)
         {
             yield return null;
-            Assert.AreEqual(EnemyAI.EnemyState.LocatingTarget, enemy.currentState);
+            Assert.AreEqual(EnemyAI.EnemyState.LocatingTarget, enemy.CurrentState);
         }
 
         Assert.IsFalse(agent.hasPath);
@@ -133,16 +133,16 @@ public class EnemyAIPlayModeTests
         float start = Time.time;
 
         yield return null; // first Update: state becomes Moving
-        Assert.AreEqual(EnemyAI.EnemyState.Moving, enemy.currentState);
+        Assert.AreEqual(EnemyAI.EnemyState.Moving, enemy.CurrentState);
 
-        while (enemy.currentState == EnemyAI.EnemyState.Moving && Time.time - start < limit + 1f)
+        while (enemy.CurrentState == EnemyAI.EnemyState.Moving && Time.time - start < limit + 1f)
         {
             Assert.IsFalse(agent.isStopped, "Agent must not be stopped while Moving");
             yield return null;
         }
 
         float elapsed = Time.time - start;
-        Assert.AreEqual(EnemyAI.EnemyState.Attacking, enemy.currentState, "Enemy did not arrive");
+        Assert.AreEqual(EnemyAI.EnemyState.Attacking, enemy.CurrentState, "Enemy did not arrive");
         Assert.LessOrEqual(elapsed, limit);
         Assert.LessOrEqual(agent.remainingDistance, agent.stoppingDistance + 0.05f);
     }
@@ -156,12 +156,12 @@ public class EnemyAIPlayModeTests
 
         yield return null;
         yield return new WaitForSeconds(0.5f);
-        Assert.AreEqual(EnemyAI.EnemyState.Moving, enemy.currentState);
+        Assert.AreEqual(EnemyAI.EnemyState.Moving, enemy.CurrentState);
 
         Object.DestroyImmediate(tower.gameObject);
         yield return null; // next Update after the destruction
 
-        Assert.AreEqual(EnemyAI.EnemyState.LocatingTarget, enemy.currentState);
+        Assert.AreEqual(EnemyAI.EnemyState.LocatingTarget, enemy.CurrentState);
     }
 
     // ------------------------------------------------------------------
@@ -176,8 +176,8 @@ public class EnemyAIPlayModeTests
         EnemyAI enemy = CreateEnemy(new Vector3(13f, 0f, 0f));
         NavMeshAgent agent = enemy.GetComponent<NavMeshAgent>();
 
-        yield return WaitFor(() => enemy.currentState == EnemyAI.EnemyState.Attacking, 3f);
-        Assert.AreEqual(EnemyAI.EnemyState.Attacking, enemy.currentState);
+        yield return WaitFor(() => enemy.CurrentState == EnemyAI.EnemyState.Attacking, 3f);
+        Assert.AreEqual(EnemyAI.EnemyState.Attacking, enemy.CurrentState);
 
         yield return null; // the next Update starts the attack cycle
         Assert.IsTrue(agent.isStopped);
@@ -201,16 +201,16 @@ public class EnemyAIPlayModeTests
         Assert.IsTrue(agent.isStopped, "Attack cycle did not start");
         float cycleStart = Time.time;
 
-        yield return WaitFor(() => tower.health < TOWER_HEALTH, 2f);
+        yield return WaitFor(() => tower.CurrentHealth < TOWER_HEALTH, 2f);
         float timeToHit = Time.time - cycleStart;
 
-        Assert.AreEqual(TOWER_HEALTH - ATTACK_DAMAGE, tower.health);
+        Assert.AreEqual(TOWER_HEALTH - ATTACK_DAMAGE, tower.CurrentHealth);
         Assert.GreaterOrEqual(timeToHit, TIME_TILL_HIT);
         Assert.LessOrEqual(timeToHit, TIME_TILL_HIT + TIMING_TOLERANCE);
 
         // About 1.0 s after the cycle start: still the same cycle (1.5 s), so no second hit.
         yield return new WaitForSeconds(0.5f);
-        Assert.AreEqual(TOWER_HEALTH - ATTACK_DAMAGE, tower.health);
+        Assert.AreEqual(TOWER_HEALTH - ATTACK_DAMAGE, tower.CurrentHealth);
     }
 
     [UnityTest, Category("EAC_3")]
@@ -221,22 +221,22 @@ public class EnemyAIPlayModeTests
         EnemyAI enemy = CreateEnemy(new Vector3(13f, 0f, 0f));
         NavMeshAgent agent = enemy.GetComponent<NavMeshAgent>();
 
-        yield return WaitFor(() => tower.health < TOWER_HEALTH, 3f);
+        yield return WaitFor(() => tower.CurrentHealth < TOWER_HEALTH, 3f);
         float firstHit = Time.time;
         bool agentWasReleased = false;
         float end = Time.time + 4f;
 
-        while (tower.health > TOWER_HEALTH - 2 * ATTACK_DAMAGE && Time.time < end)
+        while (tower.CurrentHealth > TOWER_HEALTH - 2 * ATTACK_DAMAGE && Time.time < end)
         {
             agentWasReleased |= !agent.isStopped;
             yield return null;
         }
 
         // Second hit = second cycle on the same target, one cycle length after the first hit.
-        Assert.AreEqual(TOWER_HEALTH - 2 * ATTACK_DAMAGE, tower.health);
+        Assert.AreEqual(TOWER_HEALTH - 2 * ATTACK_DAMAGE, tower.CurrentHealth);
         Assert.AreEqual(CYCLE_DURATION, Time.time - firstHit, TIMING_TOLERANCE);
         Assert.IsTrue(agentWasReleased, "agent.isStopped was not reset at the end of the cycle");
-        Assert.AreEqual(EnemyAI.EnemyState.Attacking, enemy.currentState);
+        Assert.AreEqual(EnemyAI.EnemyState.Attacking, enemy.CurrentState);
     }
 
     [UnityTest, Category("EAC_4")]
@@ -255,17 +255,17 @@ public class EnemyAIPlayModeTests
 
         // Still inside the running cycle: the enemy waits.
         yield return new WaitForSeconds(1.0f);
-        Assert.AreEqual(EnemyAI.EnemyState.Attacking, enemy.currentState);
+        Assert.AreEqual(EnemyAI.EnemyState.Attacking, enemy.CurrentState);
 
-        yield return WaitFor(() => enemy.currentState == EnemyAI.EnemyState.LocatingTarget, 1.5f);
+        yield return WaitFor(() => enemy.CurrentState == EnemyAI.EnemyState.LocatingTarget, 1.5f);
         float elapsed = Time.time - cycleStart;
 
-        Assert.AreEqual(EnemyAI.EnemyState.LocatingTarget, enemy.currentState);
+        Assert.AreEqual(EnemyAI.EnemyState.LocatingTarget, enemy.CurrentState);
         Assert.GreaterOrEqual(elapsed, CYCLE_DURATION);
         Assert.LessOrEqual(elapsed, CYCLE_DURATION + TIMING_TOLERANCE);
     }
 
-    [UnityTest, Category("EAC_2")]
+    [UnityTest, Category("EAC_5")]
     public IEnumerator Attack_InvalidTiming_TriggersAssertionAtLoadTime()
     {
         BuildNavMesh();
@@ -278,11 +278,24 @@ public class EnemyAIPlayModeTests
         go.transform.position = Vector3.zero;
 
         EnemyAI enemy = go.AddComponent<EnemyAI>();
-        enemy.timeTillHit = 0f;
-        enemy.totalAttackAnimationTime = TOTAL_ATTACK_ANIMATION_TIME;
+        enemy.SetTimeTillHit(0f);
+        enemy.SetTotalAttackAnimationTime(TOTAL_ATTACK_ANIMATION_TIME);
 
         created.Add(go);
         go.SetActive(true);
+        yield return null;
+    }
+
+    [UnityTest, Category("EAC_6")]
+    public IEnumerator Attack_RangeBelowMargin_TriggersAssertion()
+    {
+        BuildNavMesh();
+        EnemyAI enemy = CreateEnemy(Vector3.zero);
+
+        LogAssert.Expect(LogType.Assert, new System.Text.RegularExpressions.Regex("attackRange.*must be greater.*"));
+        enemy.SetAttackRange(0.1f);
+
+        Assert.GreaterOrEqual(enemy.GetComponent<NavMeshAgent>().stoppingDistance, 0f);
         yield return null;
     }
 
@@ -300,12 +313,12 @@ public class EnemyAIPlayModeTests
     private DefensiveTower CreateBuilding(Vector3 groundPosition)
     {
         GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        go.name = "Building";
-        go.tag = "Building";
+        go.name = "DefensiveTower";
+        go.tag = "DefensiveTower";
         go.transform.localScale = new Vector3(2f, 2f, 2f);
         go.transform.position = groundPosition + Vector3.up; // cube sits on the ground
         DefensiveTower tower = go.AddComponent<DefensiveTower>();
-        tower.health = TOWER_HEALTH;
+        tower.SetCurrentHealth(TOWER_HEALTH);
         created.Add(go);
         return tower;
     }
@@ -326,14 +339,14 @@ public class EnemyAIPlayModeTests
         agent.speed = MOVEMENT_SPEED;
         agent.acceleration = 100f; // reach full speed almost immediately
 
-        enemy.attackRange = ATTACK_RANGE;
-        enemy.timeTillHit = TIME_TILL_HIT;
-        enemy.totalAttackAnimationTime = TOTAL_ATTACK_ANIMATION_TIME;
-        enemy.attackCooldown = ATTACK_COOLDOWN;
-        enemy.attackDamage = ATTACK_DAMAGE;
+        enemy.SetTimeTillHit(TIME_TILL_HIT);
+        enemy.SetTotalAttackAnimationTime(TOTAL_ATTACK_ANIMATION_TIME);
+        enemy.SetAttackCooldown(ATTACK_COOLDOWN);
+        enemy.SetAttackDamage(ATTACK_DAMAGE);
 
         created.Add(go);
         go.SetActive(true);
+        enemy.SetAttackRange(ATTACK_RANGE);
         return enemy;
     }
 

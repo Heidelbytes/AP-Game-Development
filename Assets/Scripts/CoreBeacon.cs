@@ -2,24 +2,22 @@ using UnityEngine;
 
 public class CoreBeacon : MonoBehaviour
 {
-    [Header("Health Settings")]
-    [SerializeField] private int maxHealthPoints = 1000;
-    [SerializeField] private int upgradeLevel = 0;
-    [SerializeField] private int[] healthRegenPerRound = { 100, 150, 200 };
+    [Header("General Stats")]
+    [SerializeField] private int level = 0;
+    [SerializeField] private int maxLevel = 2;
+    [SerializeField] private int [] upgradeCost = { 25, 50 };
 
-    private int beaconHealth;
+    [Header("Health Stats")]
+    [SerializeField] private int[] totalHealth = { 200, 300, 500 };
+    [SerializeField] private int currentHealth = 200;
+    [SerializeField] private int [] healthRegenPerRound = { 50, 75, 100 };
+
+    //----
     private bool isDestroyed;
 
     private void Awake()
     {
-        maxHealthPoints = Mathf.Max(1, maxHealthPoints);
-        beaconHealth = maxHealthPoints;
-
-    }
-
-    private void Start() 
-    {   
-        GameManager.Instance.triggerLossState();
+        currentHealth = Mathf.Max(1, totalHealth[level]);
     }
 
     private void OnEnable()
@@ -40,12 +38,11 @@ public class CoreBeacon : MonoBehaviour
 
     public void TakeDamage(EnemyAI enemy)
     {
-        if (isDestroyed || enemy == null) return;
+        if (isDestroyed || currentHealth <= 0 || enemy == null) return;
 
-        int damage = Mathf.Max(0, enemy.attackDamage);
-        beaconHealth = Mathf.Max(0, beaconHealth - damage);
+        currentHealth = Mathf.Max(0, currentHealth - enemy.AttackDamage);
 
-        if (beaconHealth <= 0)
+        if (currentHealth <= 0)
         {
             isDestroyed = true;
 
@@ -54,31 +51,40 @@ public class CoreBeacon : MonoBehaviour
                 GameManager.Instance.triggerLossState();
             }
 
-            RuntimeNavMesh runtimeNav = FindObjectOfType<RuntimeNavMesh>();
+            RuntimeNavMesh runtimeNav = Object.FindAnyObjectByType<RuntimeNavMesh>();
             if (runtimeNav != null)
             {
                 runtimeNav.BakeMapAtRuntime();
             }
 
             gameObject.SetActive(false);
-            Destroy(gameObject);
+            if (Application.isPlaying)
+            {
+                Destroy(gameObject);
+            }
         }
     }
-
-    public int getBeaconHealth()
-    {
-        return beaconHealth;
-    }
-
+    
     public void triggerRegenerate()
     {
-        if (isDestroyed || beaconHealth <= 0 || beaconHealth >= maxHealthPoints) return;
+        if (isDestroyed || currentHealth <= 0 || currentHealth >= totalHealth[level]) return;
         if (healthRegenPerRound == null || healthRegenPerRound.Length == 0) return;
 
-        int clampedIndex = Mathf.Clamp(upgradeLevel, 0, healthRegenPerRound.Length - 1);
+        int clampedIndex = Mathf.Clamp(level, 0, healthRegenPerRound.Length - 1);
         int regenAmount = Mathf.Max(0, healthRegenPerRound[clampedIndex]);
 
-        beaconHealth = Mathf.Min(maxHealthPoints, beaconHealth + regenAmount);
+        currentHealth = Mathf.Min(totalHealth[level], currentHealth + regenAmount);
     }
 
+    public void Upgrade()
+    {
+        if (isDestroyed || level >= maxLevel) return;
+
+        level++;
+        currentHealth = Mathf.Max(1, totalHealth[level]);
+    }
+    
+    //getter
+    public int CurrentHealth => currentHealth;
+    public int UpgradeCost => upgradeCost[level];
 }
