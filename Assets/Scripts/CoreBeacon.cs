@@ -58,7 +58,7 @@ public class CoreBeacon : MonoBehaviour, IUpgradable
         ApplyLightForLevel();
     }
 
-    private void OnEnable()
+    private void Start()
     {
         if (GameManager.Instance != null)
         {
@@ -66,7 +66,7 @@ public class CoreBeacon : MonoBehaviour, IUpgradable
         }
     }
 
-    private void OnDisable()
+    private void OnDestroy()
     {
         if (GameManager.Instance != null)
         {

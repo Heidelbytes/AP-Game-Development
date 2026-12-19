@@ -14,10 +14,8 @@ public class CoreBeaconHealthTests
     [SetUp]
     public void SetUp()
     {
-        gameManagerObject = new GameObject("Test_GameManager");
-        gameManager = gameManagerObject.AddComponent<GameManager>();
-        InvokePrivateMethod(gameManager, "Awake");
-        SetPrivateField(gameManager, "phase", gamePhase.BuildingPhase);
+        ResetGameManagerSingleton();
+        HexGridManager.Instance = null;
 
         beaconObject = new GameObject("Test_CoreBeacon");
         coreBeacon = beaconObject.AddComponent<CoreBeacon>();
@@ -26,7 +24,11 @@ public class CoreBeaconHealthTests
         SetPrivateField(coreBeacon, "healthRegenPerRound", new int[] { 100, 150, 200 });
 
         InvokePrivateMethod(coreBeacon, "Awake");
-        InvokePrivateMethod(coreBeacon, "OnEnable");
+
+        gameManagerObject = new GameObject("Test_GameManager");
+        gameManager = gameManagerObject.AddComponent<GameManager>();
+        InvokePrivateMethod(gameManager, "Awake");
+        InvokePrivateMethod(coreBeacon, "Start");
     }
 
     [TearDown]
@@ -34,7 +36,7 @@ public class CoreBeaconHealthTests
     {
         if (coreBeacon != null)
         {
-            InvokePrivateMethod(coreBeacon, "OnDisable");
+            InvokePrivateMethod(coreBeacon, "OnDestroy");
         }
 
         if (beaconObject != null)
@@ -68,10 +70,7 @@ public class CoreBeaconHealthTests
     public void RegenerationIsCappedAtMaxHealthPoints()
     {
         SetPrivateField(coreBeacon, "currentHealth", 950);
-        SetPrivateField(gameManager, "phase", gamePhase.BuildingPhase);
-
-        SetPrivateField(gameManager, "phase", gamePhase.DefensivePhase);
-        SetPrivateField(gameManager, "phase", gamePhase.BuildingPhase); 
+        InvokePrivateMethod(gameManager, "Start");
 
         Assert.AreEqual(1000, coreBeacon.CurrentHealth);
     }
@@ -111,14 +110,11 @@ public class CoreBeaconHealthTests
 
     [Test]
     [Category("CBH3")]
-    public void RegeneratesAtEndOfDefensivePhaseWhenDamaged()
+    public void RegeneratesWhenGameManagerEntersBuildingPhase()
     {
         SetPrivateField(coreBeacon, "currentHealth", 600);
         SetPrivateField(coreBeacon, "level", 0);
-        SetPrivateField(gameManager, "phase", gamePhase.BuildingPhase);
-
-        SetPrivateField(gameManager, "phase", gamePhase.DefensivePhase);
-        SetPrivateField(gameManager, "phase", gamePhase.BuildingPhase);
+        InvokePrivateMethod(gameManager, "Start");
 
         Assert.AreEqual(700, coreBeacon.CurrentHealth);
     }
@@ -127,24 +123,19 @@ public class CoreBeaconHealthTests
     [Category("CBH3")]
     public void RegeneratesAccordingToUpgradeLevel()
     {
-        SetPrivateField(gameManager, "phase", gamePhase.BuildingPhase);
-
         SetPrivateField(coreBeacon, "currentHealth", 500);
         SetPrivateField(coreBeacon, "level", 0);
-        SetPrivateField(gameManager, "phase", gamePhase.DefensivePhase);
-        SetPrivateField(gameManager, "phase", gamePhase.BuildingPhase);
+        InvokePrivateMethod(gameManager, "Start");
         Assert.AreEqual(600, coreBeacon.CurrentHealth);
 
         SetPrivateField(coreBeacon, "currentHealth", 500);
         SetPrivateField(coreBeacon, "level", 1);
-        SetPrivateField(gameManager, "phase", gamePhase.DefensivePhase);
-        SetPrivateField(gameManager, "phase", gamePhase.BuildingPhase);
+        InvokePrivateMethod(gameManager, "Start");
         Assert.AreEqual(650, coreBeacon.CurrentHealth);
 
         SetPrivateField(coreBeacon, "currentHealth", 500);
         SetPrivateField(coreBeacon, "level", 2);
-        SetPrivateField(gameManager, "phase", gamePhase.DefensivePhase);
-        SetPrivateField(gameManager, "phase", gamePhase.BuildingPhase);
+        InvokePrivateMethod(gameManager, "Start");
         Assert.AreEqual(700, coreBeacon.CurrentHealth);
     }
 
@@ -154,9 +145,7 @@ public class CoreBeaconHealthTests
     {
         SetPrivateField(coreBeacon, "currentHealth", 0);
         SetPrivateField(coreBeacon, "isDestroyed", true);
-        SetPrivateField(gameManager, "phase", gamePhase.DefensivePhase);
-
-        SetPrivateField(gameManager, "phase", gamePhase.BuildingPhase);
+        InvokePrivateMethod(gameManager, "Start");
 
         Assert.AreEqual(0, coreBeacon.CurrentHealth);
     }
