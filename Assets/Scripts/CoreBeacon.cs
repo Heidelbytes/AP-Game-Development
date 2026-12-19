@@ -12,7 +12,6 @@ public class CoreBeacon : MonoBehaviour
     [SerializeField] private int currentHealth = 200;
     [SerializeField] private int [] healthRegenPerRound = { 50, 75, 100 };
 
-    //----
     private bool isDestroyed;
 
     private void Awake()
@@ -24,7 +23,7 @@ public class CoreBeacon : MonoBehaviour
     {
         if (GameManager.Instance != null)
         {
-            GameManager.Instance.OnDefensivePhaseEnded += triggerRegenerate;
+            GameManager.Instance.OnPhaseChanged += triggerRegenerate;
         }
     }
 
@@ -32,7 +31,7 @@ public class CoreBeacon : MonoBehaviour
     {
         if (GameManager.Instance != null)
         {
-            GameManager.Instance.OnDefensivePhaseEnded -= triggerRegenerate;
+            GameManager.Instance.OnPhaseChanged -= triggerRegenerate;
         }
     }
 
@@ -65,15 +64,13 @@ public class CoreBeacon : MonoBehaviour
         }
     }
     
-    public void triggerRegenerate()
-    {
+    public void triggerRegenerate(gamePhase newPhase)
+    {   
+        if (newPhase == gamePhase.DefensivePhase) return;
         if (isDestroyed || currentHealth <= 0 || currentHealth >= totalHealth[level]) return;
         if (healthRegenPerRound == null || healthRegenPerRound.Length == 0) return;
 
-        int clampedIndex = Mathf.Clamp(level, 0, healthRegenPerRound.Length - 1);
-        int regenAmount = Mathf.Max(0, healthRegenPerRound[clampedIndex]);
-
-        currentHealth = Mathf.Min(totalHealth[level], currentHealth + regenAmount);
+        currentHealth = Mathf.Min(totalHealth[level], currentHealth + healthRegenPerRound[level]);
     }
 
     public void Upgrade()
@@ -84,7 +81,6 @@ public class CoreBeacon : MonoBehaviour
         currentHealth = Mathf.Max(1, totalHealth[level]);
     }
     
-    //getter
     public int CurrentHealth => currentHealth;
     public int UpgradeCost => upgradeCost[level];
 }

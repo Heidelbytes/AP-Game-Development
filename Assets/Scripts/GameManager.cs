@@ -1,5 +1,8 @@
 using UnityEngine;
+using System.Collections.Generic;
+using System.Linq;
 using System;
+
 
 public enum gameState { Running, Paused, Lost }
 public enum gamePhase { DefensivePhase, BuildingPhase }
@@ -11,8 +14,15 @@ public class GameManager : MonoBehaviour
     private gameState state = gameState.Running;
     private gamePhase phase = gamePhase.BuildingPhase;
     private int waveCount;
+    private bool isWaveSpawnedThisPhase = false;
+    private Dictionary<string, int> lastCounts;
+
     private int[] energyGeneratorCountByLvl = new int[3];
-    private int[] energyGeneratorYieldByLvl = new int[3];
+    private int[] energyGeneratorYieldByLvl = { 10, 15, 20 };
+
+    private int energyCrystalsGainedByYeti = 3;
+    private int energyCrystalsGainedByZombie = 1;
+
 
     [Header("Stats:")]
     [SerializeField] private int energyCrystals;
@@ -22,7 +32,7 @@ public class GameManager : MonoBehaviour
     [Header("Additional components:")]
     [SerializeField] private EndingScreenUI endingScreenUI;
 
-    public event Action OnDefensivePhaseEnded;
+    public event Action<gamePhase> OnPhaseChanged;
 
     private void Awake()
     {
@@ -37,12 +47,69 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    private void Start()
+   private void Start()
     {
+        phase = gamePhase.BuildingPhase;
+        OnPhaseChanged?.Invoke(phase);
+    }
+
+    private void Update()
+    {
+        if (state != gameState.Running)
+            return;
+
+        if (phase == gamePhase.DefensivePhase && isWaveSpawnedThisPhase)
+        {   
+            string prefixYeti = "Yeti";
+            string prefixZombie = "Zombie";
+            CheckReducedEnemies(prefixZombie, prefixYeti);
+
+            bool noEnemiesActive = lastCounts.Count == 0 || lastCounts.Values.All(count => count == 0);
+
+            if (WaveManager.Instance != null && noEnemiesActive)
+            {
+                EndDefensivePhase();
+            }
+        }
+    }
+
+    public void StartDefensivePhase()
+    {   
+        if (state != gameState.Running || phase != gamePhase.BuildingPhase)
+            return;
+
+        phase = gamePhase.DefensivePhase;
+        isWaveSpawnedThisPhase = false;
+        OnPhaseChanged?.Invoke(phase);
+        HexGridManager.Instance.SetBuildMode(false);
+
         if (WaveManager.Instance != null)
         {
-            WaveManager.Instance.SpawnEnemyWave(1);
+            int spawned = WaveManager.Instance.SpawnEnemyWave(waveCount);
+            if (spawned > 0)
+            {
+                isWaveSpawnedThisPhase = true;
+            }
+            else
+            {
+                EndDefensivePhase();
+            }
         }
+    }
+
+    public void EndDefensivePhase()
+    {
+        isWaveSpawnedThisPhase = false;
+        waveCount++;
+        phase = gamePhase.BuildingPhase;
+
+        int earnedCrystals = getEnergyCrstalsEarnedByBuildings();
+        if (earnedCrystals > 0)
+        {
+            updateEnergyCrystals(earnedCrystals);
+        }
+        HexGridManager.Instance.SetBuildMode(true);
+        OnPhaseChanged?.Invoke(phase);
     }
 
     public void triggerLossState()
@@ -74,6 +141,11 @@ public class GameManager : MonoBehaviour
         return state;
     }
 
+    public gamePhase getGamePhase()
+    {
+        return phase;
+    }
+
     public void updateEnergyGeneratorCount(int generatorIndex, int delta)
     {
         if (generatorIndex < 0 || generatorIndex >= energyGeneratorCountByLvl.Length)
@@ -84,10 +156,9 @@ public class GameManager : MonoBehaviour
         energyGeneratorCountByLvl[generatorIndex] = Mathf.Max(0, energyGeneratorCountByLvl[generatorIndex] + delta);
     }
 
-    public void updateEnergyCrystals()
+    public void updateEnergyCrystals(int amount)
     {
-        energyCrystals += getEnergyCrstalsEarnedByBuildings();
-        energyCrystals += getEnergyCrstalsEarnedByEnemies();
+        energyCrystals += amount;
     }
 
     public int getEnergyCrstalsEarnedByBuildings() 
@@ -100,24 +171,39 @@ public class GameManager : MonoBehaviour
         return total;
     }
 
-    public int getEnergyCrstalsEarnedByEnemies() 
-    {
-        // to do
-        return 0;
-    }
 
-    public void switchPhases()
+    private void CheckReducedEnemies(params string[] prefixes)
     {
-        if(phase == gamePhase.DefensivePhase)
+        Dictionary<string, int> currentCounts = WaveManager.Instance.GetActiveEnemyCountByPrefix(prefixes);
+
+        if (lastCounts == null)
         {
-            phase = gamePhase.BuildingPhase;
-            updateEnergyCrystals();
-            OnDefensivePhaseEnded?.Invoke();
+            lastCounts = currentCounts;
+            return;
         }
-        else if(phase == gamePhase.BuildingPhase)
+
+        foreach (var keyValuePair in currentCounts)
         {
-            phase = gamePhase.DefensivePhase;
+            string prefix = keyValuePair.Key;
+            int current = keyValuePair.Value;
+
+            if (lastCounts.TryGetValue(prefix, out int last))
+            {
+                int diff = last - current;
+                if (diff > 0)
+                {
+                    if(prefix == prefixes[0]) {
+                        updateEnergyCrystals(energyCrystalsGainedByZombie*diff);
+                    }
+
+                    else if(prefix == prefixes[1]) {
+                        updateEnergyCrystals(energyCrystalsGainedByYeti*diff);
+                    }
+                }
+            }
         }
+
+        lastCounts = currentCounts;
     }
 
 }

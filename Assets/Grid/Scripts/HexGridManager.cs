@@ -4,6 +4,8 @@ using UnityEngine.InputSystem;
 
 public class HexGridManager : MonoBehaviour
 {
+    public static HexGridManager Instance;
+
     // Data Dictionary
     public const int GRID_WIDTH = 15;
     public const int GRID_HEIGHT = 17;
@@ -95,7 +97,17 @@ public class HexGridManager : MonoBehaviour
 
     #region GRID_SETUP
     private void Awake()
-    {
+    {   
+        if (Instance == null)
+        {
+            Instance = this;
+        }
+        else
+        {
+            Destroy(gameObject);
+            return;
+        }
+
         // set BuildRadius
         currentBuildRadius = INITIAL_BUILD_RADIUS;
 

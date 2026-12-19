@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
 public class EndingScreenUI : MonoBehaviour
 {
@@ -89,13 +90,13 @@ public class EndingScreenUI : MonoBehaviour
     {
         RestartClicked = true;
         OnRestartGameClicked?.Invoke();
-        // Platzhalter: Hier später New Game / Reset einbauen
+        SceneManager.LoadScene("MainScene");
     }
 
     private void HandleBackToMainMenuClicked()
     {
         MainMenuClicked = true;
         OnBackToMainMenuClicked?.Invoke();
-        // Platzhalter: Hier später Main Menu laden
+        SceneManager.LoadScene("StartMenuScene");
     }
 }

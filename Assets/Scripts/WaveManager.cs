@@ -279,4 +279,38 @@ public class WaveManager : MonoBehaviour
         }
         return null;
     }
+
+
+
+    public Dictionary<string, int> GetActiveEnemyCountByPrefix(IEnumerable<string> prefixes)
+    {
+        var counts = new Dictionary<string, int>();
+        
+        foreach (string prefix in prefixes)
+        {
+            counts[prefix] = 0;
+        }
+
+        Transform container = transform.Find(CONTAINER_NAME);
+        if (container == null)
+            return counts;
+
+        foreach (Transform child in container)
+        {
+            if (child == null || !child.gameObject.activeInHierarchy)
+                continue;
+
+            foreach (string prefix in prefixes)
+            {
+                if (child.name.StartsWith(prefix))
+                {
+                    counts[prefix]++;
+                    break;
+                }
+            }
+        }
+
+        return counts;
+    }
+
 }
