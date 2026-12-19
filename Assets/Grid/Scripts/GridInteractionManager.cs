@@ -45,6 +45,12 @@ public class GridInteractionManager : MonoBehaviour
         // else set it as active
         selectedTransform.gameObject.SetActive(true);
         
+        // Select Buildings by Button 1 and 2
+        if (Keyboard.current.digit1Key.wasPressedThisFrame)
+            gridPlacementManager.SelectBuilding(BuildingType.Tower);
+
+        if (Keyboard.current.digit2Key.wasPressedThisFrame)
+            gridPlacementManager.SelectBuilding(BuildingType.Generator);
 
 
         // get the mous Postion on the Grid
@@ -76,10 +82,27 @@ public class GridInteractionManager : MonoBehaviour
     private void HandleClick(int x, int z)
     {
         if (Mouse.current.leftButton.wasPressedThisFrame)
-        {
-            gridPlacementManager.TryPlaceTower(x, z);
-        }
+            HandleLeftClick(x, z);
+
+        if (Mouse.current.rightButton.wasPressedThisFrame)
+            HandleRightClick(x, z);
     }
+
+    // Handle left click -> upgrade a existing building otherwise place the selected Building Type
+    public void HandleLeftClick(int x, int z)
+    {
+        if (gridPlacementManager.TryUpgrade(x, z))
+            return;
+
+        gridPlacementManager.TryPlace(gridPlacementManager.SelectedType, x, z);
+    }
+
+    // Handle rightClick -> refund building
+    public void HandleRightClick(int x, int z)
+    {
+        gridPlacementManager.TryRefund(x, z);
+    }
+
 
     public void HandleHover(int x, int z)
     {
@@ -114,12 +137,15 @@ public class GridInteractionManager : MonoBehaviour
     ////// TestButton for the BuildRadius ////// Not Part of the Requirements
     private void OnGUI()
     {
+        GUI.Label(new Rect(Screen.width - 180, 70, 160, 30), "Selected: " + gridPlacementManager.SelectedType);
         // Button oben rechts
         if (GUI.Button(new Rect(Screen.width - 180, 20, 160, 40), "Radius +1"))
         {
             gridManager.UpgradeBuildRadius();
         }
     }
+
+
 
 
 }

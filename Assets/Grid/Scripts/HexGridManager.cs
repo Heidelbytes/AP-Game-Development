@@ -81,6 +81,15 @@ public class HexGridManager : MonoBehaviour
         }
     }
 
+    public bool IsBeaconTile(int x, int z)
+    {
+        if (!HexGrid.IsInsideGrid(x, z))
+            return false;
+
+        Vector2Int center = HexGrid.GetGridCenter();
+        return HexGrid.GetHexTileDistance(x, z, center.x, center.y) <= BEACON_RADIUS;
+    }
+
 
     // Getter
     public HexGrid Grid => HexGrid;
@@ -154,11 +163,12 @@ public class HexGridManager : MonoBehaviour
     // sets the rules for the initial TileState of a given HexTile and the center of the grid
     private TileState DetermineInitialTileState(int x, int z, Vector2Int center)
     {
-        int distance = HexGrid.GetHexTileDistance(x, z, center.x, center.y);
-
         // central HexTiles occupied by the beacon
-        if (distance <= BEACON_RADIUS)
+        if (IsBeaconTile(x, z))
             return TileState.Occupied;
+
+
+        int distance = HexGrid.GetHexTileDistance(x, z, center.x, center.y);
 
         // outside of buildable map (the forrest)
         if (distance >= MAX_BUILD_RADIUS)

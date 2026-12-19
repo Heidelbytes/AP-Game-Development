@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-public class Generator : MonoBehaviour
+public class Generator : MonoBehaviour, IBuilding
 {
     [Header("General Stats")]
     [SerializeField] private int level = 0;
@@ -17,6 +17,10 @@ public class Generator : MonoBehaviour
 
     [Header("Crystal Generation Stats")]
     [SerializeField] private int [] crystalGenerationPerRound = { 10, 15, 20 };
+
+    [Header("Visual Stats")]
+    private Renderer towerRenderer;
+    [SerializeField] private Texture[] upgradeTextures; // [0] = Level 1 and [1] = Level2
 
     //----
     private GridPlacementManager placementManager;
@@ -34,6 +38,12 @@ public class Generator : MonoBehaviour
             $"Invalid generator configuration on '{name}': expected totalHealth.Length == maxLevel + 1 and upgradeCost.Length == maxLevel (maxLevel = {maxLevel}).",
             this
         );
+
+        // gets generator mesh for texture change
+        if (towerRenderer == null)
+        {
+            towerRenderer = GetComponentInChildren<Renderer>();
+        }
 
         // GEN-1: start with full health of the current level
         currentHealth = totalHealth[level];
@@ -83,6 +93,7 @@ public class Generator : MonoBehaviour
         currentHealth = Mathf.Min(totalHealth[level], currentHealth + regenAmount);
     }
 
+    [ContextMenu("Test Upgrade")]
     public void Upgrade()
     {
         // GEN-4: no-op at max level
@@ -91,6 +102,12 @@ public class Generator : MonoBehaviour
         // GEN-2 + GEN-3: one level up, full heal
         level++;
         currentHealth = totalHealth[level];
+
+        int textureIndex = level - 1;
+        if (towerRenderer != null && upgradeTextures != null && textureIndex >= 0 && textureIndex < upgradeTextures.Length && upgradeTextures[textureIndex] != null)
+        {
+            towerRenderer.material.mainTexture = upgradeTextures[textureIndex];
+        }
     }
 
     // getter

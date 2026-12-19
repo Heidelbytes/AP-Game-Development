@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.PlayerLoop;
 
-public class DefensiveTower : MonoBehaviour
+public class DefensiveTower : MonoBehaviour, IBuilding
 {
     [Header("General Stats")]
     [SerializeField] private int level = 0;
@@ -22,6 +22,10 @@ public class DefensiveTower : MonoBehaviour
     [SerializeField] private int [] attackDamage = { 25, 50, 75 };
     [SerializeField] private float attackCooldown = 0.5f;
     [SerializeField] private float attackRange = 10f;
+
+    [Header("Visual Stats")]
+    private Renderer towerRenderer;
+    [SerializeField] private Texture[] upgradeTextures; // [0] = Level 1 and [1] = Level2
 
     //----
     private GameObject currentTarget;
@@ -61,6 +65,12 @@ public class DefensiveTower : MonoBehaviour
             $"Invalid defensive tower configuration on '{name}': expected attackCooldown > 0, attackRange > 0, totalHealth.Length == attackDamage.Length == maxLevel + 1 and upgradeCost.Length == maxLevel (maxLevel = {maxLevel}).",
             this
         );
+
+        // gets tower mesh for texture change
+        if (towerRenderer == null)
+        {
+            towerRenderer = GetComponentInChildren<Renderer>();
+        }
 
         // DT-8: start with full health of the current level
         currentHealth = totalHealth[level];
@@ -238,6 +248,12 @@ public class DefensiveTower : MonoBehaviour
         // DT-9: one level up, full heal
         level++;
         currentHealth = totalHealth[level];
+
+        int textureIndex = level - 1;
+        if (towerRenderer != null && upgradeTextures != null && textureIndex >= 0 && textureIndex < upgradeTextures.Length && upgradeTextures[textureIndex] != null)
+        {
+            towerRenderer.material.mainTexture = upgradeTextures[textureIndex];
+        }
     }
 
     // Not covered by a requirement/test yet
